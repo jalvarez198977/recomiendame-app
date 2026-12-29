@@ -4,7 +4,7 @@ import { ExpoConfig } from '@expo/config';
 const config: ExpoConfig = {
   name: 'Recomiéndame',
   slug: 'recomiendame-app',
-  version: '1.2.6',
+  version: '1.2.7',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
@@ -17,7 +17,7 @@ const config: ExpoConfig = {
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'com.kokialvarez.recomiendame',
-    buildNumber: '10',
+    buildNumber: '11',
     associatedDomains: ['applinks:recomiendameapp.cl'],
     infoPlist: {
       LSApplicationQueriesSchemes: ['youtube', 'vnd.youtube'],
@@ -25,7 +25,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.kokialvarez.recomiendame',
-    versionCode: 10,
+    versionCode: 11,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#000000',

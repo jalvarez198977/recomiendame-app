@@ -23,12 +23,13 @@ export const MovieCard: React.FC<MovieCardProps> = ({
   onPress,
 }) => {
   return (
-    <TouchableOpacity 
-      style={styles.card} 
+    <TouchableOpacity
+      style={styles.card}
       onPress={onPress}
-      activeOpacity={0.8}
+      activeOpacity={0.82}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={title}
     >
-      {/* Poster */}
       <View style={styles.posterContainer}>
         {posterUrl ? (
           <Image
@@ -38,7 +39,7 @@ export const MovieCard: React.FC<MovieCardProps> = ({
           />
         ) : (
           <View style={[styles.poster, styles.posterPlaceholder]}>
-            <Ionicons name="film-outline" size={40} color={theme.colors.textTertiary} />
+            <Ionicons name="film-outline" size={34} color={theme.colors.textTertiary} />
           </View>
         )}
         {mediaType && (
@@ -50,25 +51,24 @@ export const MovieCard: React.FC<MovieCardProps> = ({
         )}
       </View>
 
-      {/* Info */}
       <View style={styles.info}>
         <View style={styles.header}>
           <Text style={styles.title} numberOfLines={2}>
             {title}
           </Text>
-          {rating && (
+          {typeof rating === 'number' && rating > 0 && (
             <View style={styles.ratingContainer}>
-              <Ionicons name="star" size={16} color="#F59E0B" />
+              <Ionicons name="star" size={14} color={theme.colors.accentGold} />
               <Text style={styles.rating}>{rating.toFixed(1)}</Text>
             </View>
           )}
         </View>
 
-        {overview && (
+        {overview ? (
           <Text style={styles.overview} numberOfLines={3}>
             {overview}
           </Text>
-        )}
+        ) : null}
 
         {platforms && platforms.length > 0 && (
           <View style={styles.platforms}>
@@ -92,18 +92,19 @@ export const MovieCard: React.FC<MovieCardProps> = ({
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.glass.surface,
     borderRadius: theme.borderRadius.lg,
     marginBottom: theme.spacing.md,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(139, 92, 246, 0.1)',
-    ...theme.shadows.md,
+    borderWidth: theme.glass.hairline,
+    borderColor: theme.glass.border,
+    ...theme.shadows.sm,
   },
   posterContainer: {
-    width: 120,
-    height: 180,
+    width: 108,
+    height: 160,
     position: 'relative',
+    backgroundColor: theme.colors.surfaceAlt,
   },
   poster: {
     width: '100%',
@@ -116,18 +117,20 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: 'absolute',
-    top: theme.spacing.sm,
-    left: theme.spacing.sm,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 2,
-    borderRadius: 4,
+    top: 8,
+    left: 8,
+    backgroundColor: 'rgba(9, 10, 14, 0.82)',
+    borderWidth: theme.glass.hairline,
+    borderColor: 'rgba(255, 255, 255, 0.20)',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
   },
   badgeText: {
     fontSize: 9,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: theme.colors.text,
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
   },
   info: {
     flex: 1,
@@ -135,13 +138,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   header: {
-    marginBottom: theme.spacing.sm,
+    marginBottom: 6,
   },
   title: {
     fontSize: theme.fontSize.md,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: theme.colors.text,
     marginBottom: 4,
+    letterSpacing: -0.2,
   },
   ratingContainer: {
     flexDirection: 'row',
@@ -150,37 +154,37 @@ const styles = StyleSheet.create({
   },
   rating: {
     fontSize: theme.fontSize.sm,
-    fontWeight: '600',
-    color: theme.colors.text,
+    fontWeight: '700',
+    color: theme.colors.accentGold,
   },
   overview: {
-    fontSize: theme.fontSize.xs,
+    fontSize: 12,
     color: theme.colors.textSecondary,
-    lineHeight: 16,
+    lineHeight: 17,
     marginBottom: theme.spacing.sm,
   },
   platforms: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: theme.spacing.xs,
+    gap: 6,
     alignItems: 'center',
   },
   platformChip: {
-    backgroundColor: 'rgba(139, 92, 246, 0.15)',
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(139, 92, 246, 0.3)',
+    backgroundColor: theme.glass.surfaceSubtle,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: theme.borderRadius.full,
+    borderWidth: theme.glass.hairline,
+    borderColor: theme.glass.border,
   },
   platformText: {
     fontSize: 10,
-    color: theme.colors.primary,
-    fontWeight: '500',
+    color: theme.colors.accentCyan,
+    fontWeight: '600',
   },
   morePlatforms: {
-    fontSize: 10,
+    fontSize: 11,
     color: theme.colors.textSecondary,
-    fontWeight: '500',
+    fontWeight: '600',
   },
 });

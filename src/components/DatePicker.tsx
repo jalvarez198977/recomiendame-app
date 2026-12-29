@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Button, Portal, Dialog, Text, Chip } from 'react-native-paper';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { theme } from '../styles/theme';
+import { GlassModal, GlassButton } from './glass';
 
 interface DatePickerProps {
   value: string;
@@ -9,19 +11,29 @@ interface DatePickerProps {
   maximumDate?: Date;
 }
 
-export default function DatePicker({ value, onChange, label, maximumDate = new Date() }: DatePickerProps) {
+export default function DatePicker({
+  value,
+  onChange,
+  label,
+  maximumDate = new Date(),
+}: DatePickerProps) {
   const [visible, setVisible] = useState(false);
-  const [selectedYear, setSelectedYear] = useState<number>(value ? new Date(value).getFullYear() : new Date().getFullYear());
-  const [selectedMonth, setSelectedMonth] = useState<number>(value ? new Date(value).getMonth() : new Date().getMonth());
-  const [selectedDay, setSelectedDay] = useState<number>(value ? new Date(value).getDate() : new Date().getDate());
+  const [selectedYear, setSelectedYear] = useState<number>(
+    value ? new Date(value).getFullYear() : new Date().getFullYear()
+  );
+  const [selectedMonth, setSelectedMonth] = useState<number>(
+    value ? new Date(value).getMonth() : new Date().getMonth()
+  );
+  const [selectedDay, setSelectedDay] = useState<number>(
+    value ? new Date(value).getDate() : new Date().getDate()
+  );
 
-  const currentYear = new Date().getFullYear();
   const maxYear = maximumDate.getFullYear();
   const minYear = 1900;
 
   const months = [
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
   ];
 
   const getDaysInMonth = (year: number, month: number) => {
@@ -32,13 +44,11 @@ export default function DatePicker({ value, onChange, label, maximumDate = new D
     const year = selectedYear;
     const month = String(selectedMonth + 1).padStart(2, '0');
     const day = String(selectedDay).padStart(2, '0');
-    const dateString = `${year}-${month}-${day}`;
-    onChange(dateString);
+    onChange(`${year}-${month}-${day}`);
     setVisible(false);
   };
 
   const handleCancel = () => {
-    // Restaurar valores originales
     if (value) {
       const originalDate = new Date(value);
       setSelectedYear(originalDate.getFullYear());
@@ -54,190 +64,198 @@ export default function DatePicker({ value, onChange, label, maximumDate = new D
     return `${date.getDate()} de ${months[date.getMonth()]} de ${date.getFullYear()}`;
   };
 
+  const maxDays = getDaysInMonth(selectedYear, selectedMonth);
+
   return (
     <>
-      <Button
-        mode="outlined"
+      <TouchableOpacity
         onPress={() => setVisible(true)}
-        style={styles.button}
-        theme={{ 
-          colors: { 
-            outline: '#444'
-          } 
-        }}
+        style={styles.trigger}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={formatDisplayValue()}
       >
-        {formatDisplayValue()}
-      </Button>
+        <Ionicons name="calendar-outline" size={18} color={theme.colors.textSecondary} />
+        <Text style={[styles.triggerText, !value && styles.placeholderText]}>
+          {formatDisplayValue()}
+        </Text>
+      </TouchableOpacity>
 
-      <Portal>
-        <Dialog visible={visible} onDismiss={handleCancel} style={styles.dialog}>
-          <Dialog.Title style={styles.dialogTitle}>Seleccionar fecha</Dialog.Title>
-          
-          <Dialog.Content>
-            <View style={styles.container}>
-              {/* Año */}
-              <View style={styles.section}>
-                <Text variant="titleMedium" style={styles.sectionTitle}>Año</Text>
-                <View style={styles.pickerContainer}>
-                  <Button
-                    mode="outlined"
-                    onPress={() => setSelectedYear(Math.max(selectedYear - 1, minYear))}
-                    disabled={selectedYear <= minYear}
-                    style={styles.arrowButton}
-                  >
-                    ‹
-                  </Button>
-                  <Text variant="headlineSmall" style={styles.selectedValue}>
-                    {selectedYear}
-                  </Text>
-                  <Button
-                    mode="outlined"
-                    onPress={() => setSelectedYear(Math.min(selectedYear + 1, maxYear))}
-                    disabled={selectedYear >= maxYear}
-                    style={styles.arrowButton}
-                  >
-                    ›
-                  </Button>
-                </View>
-              </View>
-
-              {/* Mes */}
-              <View style={styles.section}>
-                <Text variant="titleMedium" style={styles.sectionTitle}>Mes</Text>
-                <View style={styles.pickerContainer}>
-                  <Button
-                    mode="outlined"
-                    onPress={() => setSelectedMonth(selectedMonth === 0 ? 11 : selectedMonth - 1)}
-                    style={styles.arrowButton}
-                  >
-                    ‹
-                  </Button>
-                  <Text variant="headlineSmall" style={styles.selectedValue}>
-                    {months[selectedMonth]}
-                  </Text>
-                  <Button
-                    mode="outlined"
-                    onPress={() => setSelectedMonth(selectedMonth === 11 ? 0 : selectedMonth + 1)}
-                    style={styles.arrowButton}
-                  >
-                    ›
-                  </Button>
-                </View>
-              </View>
-
-              {/* Día */}
-              <View style={styles.section}>
-                <Text variant="titleMedium" style={styles.sectionTitle}>Día</Text>
-                <View style={styles.pickerContainer}>
-                  <Button
-                    mode="outlined"
-                    onPress={() => setSelectedDay(Math.max(selectedDay - 1, 1))}
-                    disabled={selectedDay <= 1}
-                    style={styles.arrowButton}
-                  >
-                    ‹
-                  </Button>
-                  <Text variant="headlineSmall" style={styles.selectedValue}>
-                    {selectedDay}
-                  </Text>
-                  <Button
-                    mode="outlined"
-                    onPress={() => setSelectedDay(Math.min(selectedDay + 1, getDaysInMonth(selectedYear, selectedMonth)))}
-                    disabled={selectedDay >= getDaysInMonth(selectedYear, selectedMonth)}
-                    style={styles.arrowButton}
-                  >
-                    ›
-                  </Button>
-                </View>
-              </View>
-
-              {/* Fecha seleccionada */}
-              <View style={styles.selectedDateContainer}>
-                <Text variant="bodyMedium" style={styles.selectedDateLabel}>
-                  Fecha seleccionada:
-                </Text>
-                <Chip 
-                  mode="outlined" 
-                  style={styles.selectedDateChip}
-                  textStyle={styles.selectedDateChipText}
-                >
-                  {selectedDay} de {months[selectedMonth]} de {selectedYear}
-                </Chip>
-              </View>
+      <GlassModal
+        visible={visible}
+        onClose={handleCancel}
+        title="Seleccionar fecha"
+        variant="sheet"
+      >
+        <View style={styles.container}>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Año</Text>
+            <View style={styles.pickerRow}>
+              <TouchableOpacity
+                onPress={() => setSelectedYear(Math.max(selectedYear - 1, minYear))}
+                disabled={selectedYear <= minYear}
+                style={[styles.arrowBtn, selectedYear <= minYear && styles.arrowDisabled]}
+              >
+                <Ionicons name="chevron-back" size={20} color={theme.colors.text} />
+              </TouchableOpacity>
+              <Text style={styles.selectedValue}>{selectedYear}</Text>
+              <TouchableOpacity
+                onPress={() => setSelectedYear(Math.min(selectedYear + 1, maxYear))}
+                disabled={selectedYear >= maxYear}
+                style={[styles.arrowBtn, selectedYear >= maxYear && styles.arrowDisabled]}
+              >
+                <Ionicons name="chevron-forward" size={20} color={theme.colors.text} />
+              </TouchableOpacity>
             </View>
-          </Dialog.Content>
+          </View>
 
-          <Dialog.Actions style={styles.dialogActions}>
-            <Button onPress={handleCancel} textColor="#666">
-              Cancelar
-            </Button>
-            <Button onPress={handleConfirm} mode="contained">
-              Confirmar
-            </Button>
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Mes</Text>
+            <View style={styles.pickerRow}>
+              <TouchableOpacity
+                onPress={() => setSelectedMonth(selectedMonth === 0 ? 11 : selectedMonth - 1)}
+                style={styles.arrowBtn}
+              >
+                <Ionicons name="chevron-back" size={20} color={theme.colors.text} />
+              </TouchableOpacity>
+              <Text style={styles.selectedValue}>{months[selectedMonth]}</Text>
+              <TouchableOpacity
+                onPress={() => setSelectedMonth(selectedMonth === 11 ? 0 : selectedMonth + 1)}
+                style={styles.arrowBtn}
+              >
+                <Ionicons name="chevron-forward" size={20} color={theme.colors.text} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Día</Text>
+            <View style={styles.pickerRow}>
+              <TouchableOpacity
+                onPress={() => setSelectedDay(Math.max(selectedDay - 1, 1))}
+                disabled={selectedDay <= 1}
+                style={[styles.arrowBtn, selectedDay <= 1 && styles.arrowDisabled]}
+              >
+                <Ionicons name="chevron-back" size={20} color={theme.colors.text} />
+              </TouchableOpacity>
+              <Text style={styles.selectedValue}>{selectedDay}</Text>
+              <TouchableOpacity
+                onPress={() => setSelectedDay(Math.min(selectedDay + 1, maxDays))}
+                disabled={selectedDay >= maxDays}
+                style={[styles.arrowBtn, selectedDay >= maxDays && styles.arrowDisabled]}
+              >
+                <Ionicons name="chevron-forward" size={20} color={theme.colors.text} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <View style={styles.previewPill}>
+            <Text style={styles.previewText}>
+              {selectedDay} de {months[selectedMonth]} de {selectedYear}
+            </Text>
+          </View>
+
+          <View style={styles.actions}>
+            <GlassButton
+              title="Cancelar"
+              onPress={handleCancel}
+              variant="outline"
+              style={styles.actionBtn}
+            />
+            <GlassButton
+              title="Confirmar"
+              onPress={handleConfirm}
+              variant="primary"
+              style={styles.actionBtn}
+            />
+          </View>
+        </View>
+      </GlassModal>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  button: {
-    marginBottom: 16,
+  trigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: theme.glass.surfaceSubtle,
+    borderWidth: theme.glass.hairline,
+    borderColor: theme.glass.border,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: 14,
+    minHeight: 48,
+    marginBottom: theme.spacing.md,
   },
-  dialog: {
-    backgroundColor: '#1f1f1f',
+  triggerText: {
+    color: theme.colors.text,
+    fontSize: 15,
   },
-  dialogTitle: {
-    color: '#fff',
-    textAlign: 'center',
+  placeholderText: {
+    color: theme.colors.textTertiary,
   },
   container: {
-    paddingVertical: 16,
+    paddingTop: 4,
   },
   section: {
-    marginBottom: 24,
+    marginBottom: 18,
   },
   sectionTitle: {
-    color: '#fff',
-    marginBottom: 12,
+    color: theme.colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
     textAlign: 'center',
+    marginBottom: 8,
   },
-  pickerContainer: {
+  pickerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
   },
-  arrowButton: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    borderColor: '#444',
+  arrowBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: theme.glass.surfaceSubtle,
+    borderWidth: theme.glass.hairline,
+    borderColor: theme.glass.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  arrowDisabled: {
+    opacity: 0.35,
   },
   selectedValue: {
-    color: '#fff',
-    minWidth: 120,
+    color: theme.colors.text,
+    fontSize: 18,
+    fontWeight: '700',
+    minWidth: 130,
     textAlign: 'center',
+  },
+  previewPill: {
+    alignSelf: 'center',
+    backgroundColor: theme.glass.surfaceSubtle,
+    borderWidth: theme.glass.hairline,
+    borderColor: theme.glass.border,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: theme.borderRadius.full,
+    marginBottom: 20,
+  },
+  previewText: {
+    color: theme.colors.text,
+    fontSize: 13,
     fontWeight: '600',
   },
-  selectedDateContainer: {
-    alignItems: 'center',
-    marginTop: 16,
+  actions: {
+    flexDirection: 'row',
+    gap: 12,
   },
-  selectedDateLabel: {
-    color: '#aaa',
-    marginBottom: 8,
-  },
-  selectedDateChip: {
-    backgroundColor: '#333',
-    borderColor: '#555',
-  },
-  selectedDateChipText: {
-    color: '#fff',
-  },
-  dialogActions: {
-    paddingHorizontal: 24,
-    paddingBottom: 16,
+  actionBtn: {
+    flex: 1,
   },
 });

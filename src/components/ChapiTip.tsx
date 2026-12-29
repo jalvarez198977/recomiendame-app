@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, StyleSheet, TouchableOpacity, ImageSourcePropType } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../styles/theme';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 
 interface ChapiTipProps {
   message: string;
@@ -10,34 +11,42 @@ interface ChapiTipProps {
 }
 
 export default function ChapiTip({ message, image, onPress }: ChapiTipProps) {
+  const reducedMotion = useReducedMotion();
   const floatAnim = useRef(new Animated.Value(0)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.92)).current;
+  const fadeAnim = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+  const scaleAnim = useRef(new Animated.Value(reducedMotion ? 1 : 0.96)).current;
 
   useEffect(() => {
-    // Fade + scale in spring
+    if (reducedMotion) {
+      fadeAnim.setValue(1);
+      scaleAnim.setValue(1);
+      floatAnim.setValue(0);
+      return;
+    }
+
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 500,
+        duration: 280,
         useNativeDriver: true,
       }),
       Animated.spring(scaleAnim, {
         toValue: 1,
-        tension: 200,
-        friction: 12,
+        tension: 220,
+        friction: 14,
         useNativeDriver: true,
       }),
     ]).start();
 
-    // Float loop
-    Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(floatAnim, { toValue: -8, duration: 1800, useNativeDriver: true }),
+        Animated.timing(floatAnim, { toValue: -6, duration: 1800, useNativeDriver: true }),
         Animated.timing(floatAnim, { toValue: 0, duration: 1800, useNativeDriver: true }),
       ])
-    ).start();
-  }, []);
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reducedMotion]);
 
   const src = image ?? require('../../assets/chapipelicula1.png');
 
@@ -49,14 +58,11 @@ export default function ChapiTip({ message, image, onPress }: ChapiTipProps) {
       ]}
     >
       <LinearGradient
-        colors={['#1E1040', '#130C30', '#0E0A20']}
+        colors={theme.gradients.chapiCard}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.card}
       >
-        {/* Borde glow sutil */}
-        <View style={styles.glowBorder} />
-
         <View style={styles.avatarContainer}>
           <Animated.Image
             source={src}
@@ -67,7 +73,7 @@ export default function ChapiTip({ message, image, onPress }: ChapiTipProps) {
         <View style={styles.bubble}>
           <View style={styles.chapiNameRow}>
             <View style={styles.dot} />
-            <Text style={styles.chapiName}>CHAPI DICE</Text>
+            <Text style={styles.chapiName}>CHAPI • AI CURATOR</Text>
           </View>
           <Text style={styles.message}>{message}</Text>
         </View>
@@ -77,7 +83,7 @@ export default function ChapiTip({ message, image, onPress }: ChapiTipProps) {
 
   if (onPress) {
     return (
-      <TouchableOpacity onPress={onPress} activeOpacity={0.88}>
+      <TouchableOpacity onPress={onPress} activeOpacity={0.85}>
         {content}
       </TouchableOpacity>
     );
@@ -88,49 +94,35 @@ export default function ChapiTip({ message, image, onPress }: ChapiTipProps) {
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: theme.spacing.md,
     marginBottom: theme.spacing.lg,
     borderRadius: theme.borderRadius.xl,
-    // Sombra glow exterior
-    shadowColor: '#7C3AED',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 18,
-    elevation: 12,
+    ...theme.shadows.sm,
   },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: theme.borderRadius.xl,
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
-    gap: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: 'rgba(168, 85, 247, 0.35)',
-    overflow: 'hidden',
-  },
-  glowBorder: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 1,
-    backgroundColor: 'rgba(168, 85, 247, 0.5)',
-    borderTopLeftRadius: theme.borderRadius.xl,
-    borderTopRightRadius: theme.borderRadius.xl,
+    padding: 14,
+    borderWidth: theme.glass.hairline,
+    borderColor: 'rgba(56, 189, 248, 0.24)',
+    gap: 14,
   },
   avatarContainer: {
-    width: 88,
-    height: 88,
-    borderRadius: 22,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(56, 189, 248, 0.10)',
+    borderWidth: theme.glass.hairline,
+    borderColor: 'rgba(56, 189, 248, 0.30)',
+    alignItems: 'center',
+    justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: 'rgba(124, 58, 237, 0.12)',
-    flexShrink: 0,
   },
   avatar: {
-    width: 88,
-    height: 88,
-    borderRadius: 22,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
   },
   bubble: {
     flex: 1,
@@ -139,24 +131,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginBottom: 5,
+    marginBottom: 4,
   },
   dot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#A855F7',
+    backgroundColor: theme.colors.accentCyan,
   },
   chapiName: {
     fontSize: 10,
-    color: '#C084FC',
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    fontWeight: '700',
+    color: theme.colors.accentCyan,
+    letterSpacing: 1,
   },
   message: {
-    fontSize: theme.fontSize.sm,
+    fontSize: 13,
     color: theme.colors.text,
-    lineHeight: 20,
+    lineHeight: 19,
   },
 });

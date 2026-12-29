@@ -1,9 +1,7 @@
-// src/screens/ProfileScreen.tsx
 import React, { useEffect, useState } from 'react';
 import {
   View,
   ScrollView,
-  ActivityIndicator,
   StyleSheet,
   TouchableOpacity,
   Linking,
@@ -11,24 +9,23 @@ import {
   Text,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { 
-  TextInput, 
-  Button as PaperButton,
-  Portal,
-  Dialog
-} from 'react-native-paper';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import Toast from 'react-native-toast-message';
-import DateTimePicker, {
-  DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import CustomPicker from '../components/CustomPicker';
 import { ENV } from '../config/env';
 import { theme } from '../styles/theme';
+import {
+  GlassHeader,
+  GlassCard,
+  GlassInput,
+  GlassButton,
+  GlassModal,
+  SkeletonBox,
+} from '../components/glass';
 
-// parsea un "YYYY-MM-DD" a Date en zona local
 const parseLocalDate = (dateStr: string): Date => {
   const [y, m, d] = dateStr.split('-').map(Number);
   return new Date(y, m - 1, d);
@@ -38,7 +35,7 @@ function InfoRow({ icon, label, value }: { icon: string; label: string; value: s
   return (
     <View style={styles.infoRow}>
       <View style={styles.infoIconBox}>
-        <Ionicons name={icon as any} size={18} color={theme.colors.primaryGlow} />
+        <Ionicons name={icon as any} size={18} color={theme.colors.primary} />
       </View>
       <View style={styles.infoTextBox}>
         <Text style={styles.infoLabel}>{label}</Text>
@@ -84,24 +81,24 @@ export default function ProfileScreen({ navigation }: any) {
     { label: 'Alemán', value: 'de' },
   ];
 
-  const countryLabel = countryOptions.find(c => c.value === country)?.label || country;
-  const languageLabel = languageOptions.find(l => l.value === language)?.label || language;
+  const countryLabel = countryOptions.find((c) => c.value === country)?.label || country;
+  const languageLabel = languageOptions.find((l) => l.value === language)?.label || language;
 
   useEffect(() => {
     const fetchProfile = async () => {
       try {
         const token = await AsyncStorage.getItem('token');
         const userId = await AsyncStorage.getItem('userId');
-        
+
         if (!token || !userId) {
           navigation.replace('Login');
           return;
         }
-        
+
         const res = await axios.get(`${ENV.API_URL}/users/${userId}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        
+
         setUser(res.data);
         setFullName(res.data.fullName || '');
         setBirthDate(res.data.birthDate?.slice(0, 10) || '');
@@ -167,57 +164,54 @@ export default function ProfileScreen({ navigation }: any) {
 
   if (loading) {
     return (
-      <LinearGradient colors={['#0A0A14', '#16083A', '#0A0A14']} style={styles.loadingContainer}>
-        <ActivityIndicator color={theme.colors.primaryGlow} size="large" />
-      </LinearGradient>
+      <View style={styles.container}>
+        <GlassHeader title="Perfil" />
+        <View style={styles.skeletonWrap}>
+          <SkeletonBox width={96} height={96} borderRadius={48} style={{ alignSelf: 'center' }} />
+          <SkeletonBox width={180} height={22} style={{ alignSelf: 'center' }} />
+          <SkeletonBox height={220} borderRadius={theme.borderRadius.lg} />
+        </View>
+      </View>
     );
   }
 
   return (
     <View style={styles.container}>
+      <GlassHeader
+        title="Perfil"
+        subtitle={user?.email || ''}
+        actions={[
+          {
+            icon: editing ? 'close-outline' : 'create-outline',
+            onPress: () => setEditing(!editing),
+            accessibilityLabel: editing ? 'Cancelar edición' : 'Editar perfil',
+          },
+          {
+            icon: 'log-out-outline',
+            onPress: handleLogout,
+            accessibilityLabel: 'Cerrar sesión',
+            color: theme.colors.error,
+          },
+        ]}
+      />
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* ─── Hero Header ─── */}
-        <LinearGradient
-          colors={['#1A0A40', '#0E0828', '#0A0A14']}
-          style={styles.heroSection}
-        >
-          {/* Avatar */}
+        {/* Avatar Hero */}
+        <View style={styles.heroSection}>
           <View style={styles.avatarWrapper}>
-            <LinearGradient
-              colors={['#7C3AED', '#A855F7']}
-              style={styles.avatarGradient}
-            >
+            <LinearGradient colors={theme.gradients.primary} style={styles.avatarGradient}>
               <Text style={styles.avatarInitial}>{initials}</Text>
             </LinearGradient>
-            {/* Anillo exterior */}
-            <View style={styles.avatarRing} />
           </View>
-
-          <Text style={styles.heroName}>{user?.name || 'Usuario'}</Text>
+          <Text style={styles.heroName}>{user?.name || fullName || 'Usuario'}</Text>
           <Text style={styles.heroEmail}>{user?.email || ''}</Text>
+        </View>
 
-          {/* Botón editar / logout */}
-          <View style={styles.heroActions}>
-            <TouchableOpacity
-              style={[styles.heroBtn, styles.heroBtnEdit]}
-              onPress={() => setEditing(!editing)}
-            >
-              <Ionicons name={editing ? 'close' : 'pencil'} size={15} color="#fff" />
-              <Text style={styles.heroBtnText}>{editing ? 'Cancelar' : 'Editar perfil'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.heroBtn, styles.heroBtnLogout]} onPress={handleLogout}>
-              <Ionicons name="log-out-outline" size={15} color="#EF4444" />
-              <Text style={[styles.heroBtnText, { color: '#EF4444' }]}>Salir</Text>
-            </TouchableOpacity>
-          </View>
-        </LinearGradient>
-
-        {/* ─── Info Card (modo lectura) ─── */}
-        {!editing && (
-          <View style={styles.card}>
+        {!editing ? (
+          <GlassCard variant="elevated" style={styles.card}>
             <Text style={styles.cardTitle}>Información Personal</Text>
             <InfoRow icon="person-outline" label="Nombre" value={fullName} />
             <View style={styles.divider} />
@@ -226,120 +220,99 @@ export default function ProfileScreen({ navigation }: any) {
             <InfoRow icon="location-outline" label="País" value={countryLabel} />
             <View style={styles.divider} />
             <InfoRow icon="language-outline" label="Idioma" value={languageLabel} />
-          </View>
-        )}
-
-        {/* ─── Formulario (modo edición) ─── */}
-        {editing && (
-          <View style={styles.card}>
+          </GlassCard>
+        ) : (
+          <GlassCard variant="elevated" style={styles.card}>
             <Text style={styles.cardTitle}>Editar Perfil</Text>
 
-            {/* Nombre */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>NOMBRE COMPLETO</Text>
-              <View style={styles.inputWrapper}>
-                <Ionicons name="person-outline" size={16} color={theme.colors.textTertiary} style={styles.inputIcon} />
-                <TextInput
-                  value={fullName}
-                  onChangeText={setFullName}
-                  placeholder="Tu nombre completo"
-                  placeholderTextColor={theme.colors.textTertiary}
-                  style={styles.textInput}
-                  underlineColor="transparent"
-                  activeUnderlineColor="transparent"
-                  textColor={theme.colors.text}
-                  theme={{ colors: { background: 'transparent' } }}
-                />
-              </View>
-            </View>
+            <GlassInput
+              label="Nombre completo"
+              leftIcon="person-outline"
+              value={fullName}
+              onChangeText={setFullName}
+              placeholder="Tu nombre completo"
+            />
 
-            {/* Fecha de nacimiento */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>FECHA DE NACIMIENTO</Text>
+              <Text style={styles.fieldLabel}>Fecha de nacimiento</Text>
               <TouchableOpacity
                 onPress={() => setShowDatePicker(true)}
-                style={styles.inputWrapper}
+                style={styles.dateTrigger}
+                activeOpacity={0.8}
               >
-                <Ionicons name="calendar-outline" size={16} color={theme.colors.textTertiary} style={styles.inputIcon} />
-                <Text style={[styles.inputText, !birthDate && { color: theme.colors.textTertiary }]}>
+                <Ionicons name="calendar-outline" size={18} color={theme.colors.textSecondary} />
+                <Text style={[styles.dateText, !birthDate && { color: theme.colors.textTertiary }]}>
                   {birthDate || 'Selecciona una fecha'}
                 </Text>
-                <Ionicons name="chevron-down" size={16} color={theme.colors.primaryGlow} />
+                <Ionicons name="chevron-down" size={16} color={theme.colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
-            {/* País */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>PAÍS</Text>
-              <View style={styles.pickerWrapper}>
-                <CustomPicker label="" value={country} onChange={setCountry} options={countryOptions} />
-              </View>
-            </View>
+            <CustomPicker label="País" value={country} onChange={setCountry} options={countryOptions} />
+            <CustomPicker label="Idioma" value={language} onChange={setLanguage} options={languageOptions} />
 
-            {/* Idioma */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>IDIOMA</Text>
-              <View style={styles.pickerWrapper}>
-                <CustomPicker label="" value={language} onChange={setLanguage} options={languageOptions} />
-              </View>
-            </View>
-
-            {/* Guardar */}
-            <TouchableOpacity onPress={handleSave} activeOpacity={0.85}>
-              <LinearGradient
-                colors={['#7C3AED', '#A855F7']}
-                style={styles.saveBtn}
-                start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-              >
-                <Ionicons name="checkmark-circle-outline" size={20} color="#fff" />
-                <Text style={styles.saveBtnText}>Guardar cambios</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
+            <GlassButton
+              title="Guardar cambios"
+              icon="checkmark-circle-outline"
+              onPress={handleSave}
+              variant="primary"
+              fullWidth
+            />
+          </GlassCard>
         )}
 
-        {/* ─── Zona de peligro ─── */}
-        <View style={styles.dangerCard}>
+        <GlassCard style={styles.dangerCard}>
           <Text style={styles.dangerTitle}>Zona de peligro</Text>
-          <TouchableOpacity onPress={handleDeleteAccount} style={styles.dangerBtn}>
-            <Ionicons name="trash-outline" size={17} color="#EF4444" />
-            <Text style={styles.dangerBtnText}>Eliminar mi cuenta</Text>
-          </TouchableOpacity>
-        </View>
-
+          <GlassButton
+            title="Eliminar mi cuenta"
+            icon="trash-outline"
+            onPress={handleDeleteAccount}
+            variant="outline"
+            fullWidth
+            textStyle={{ color: theme.colors.error }}
+          />
+        </GlassCard>
       </ScrollView>
 
-      {/* Modal fecha */}
-      <Portal>
-        <Dialog visible={showDatePicker} onDismiss={() => setShowDatePicker(false)}>
-          <Dialog.Title>Fecha de nacimiento</Dialog.Title>
-          <Dialog.Content>
-            <DateTimePicker
-              value={tempDate}
-              mode="date"
-              display="spinner"
-              maximumDate={new Date()}
-              locale="es-ES"
-              themeVariant="light"
-              textColor="#000"
-              onChange={(_event: DateTimePickerEvent, selected?: Date) => {
-                if (selected) setTempDate(selected);
-              }}
-              style={{ backgroundColor: '#fff' }}
-            />
-          </Dialog.Content>
-          <Dialog.Actions>
-            <PaperButton onPress={() => setShowDatePicker(false)}>Cancelar</PaperButton>
-            <PaperButton onPress={() => {
+      <GlassModal
+        visible={showDatePicker}
+        onClose={() => setShowDatePicker(false)}
+        title="Fecha de nacimiento"
+        variant="sheet"
+      >
+        <DateTimePicker
+          value={tempDate}
+          mode="date"
+          display="spinner"
+          maximumDate={new Date()}
+          locale="es-ES"
+          themeVariant="dark"
+          textColor="#fff"
+          onChange={(_event: DateTimePickerEvent, selected?: Date) => {
+            if (selected) setTempDate(selected);
+          }}
+        />
+        <View style={styles.modalActions}>
+          <GlassButton
+            title="Cancelar"
+            onPress={() => setShowDatePicker(false)}
+            variant="outline"
+            style={{ flex: 1 }}
+          />
+          <GlassButton
+            title="Aceptar"
+            onPress={() => {
               const y = tempDate.getFullYear();
               const m = String(tempDate.getMonth() + 1).padStart(2, '0');
-              const D = String(tempDate.getDate()).padStart(2, '0');
-              setBirthDate(`${y}-${m}-${D}`);
+              const d = String(tempDate.getDate()).padStart(2, '0');
+              setBirthDate(`${y}-${m}-${d}`);
               setShowDatePicker(false);
-            }}>Aceptar</PaperButton>
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
+            }}
+            variant="primary"
+            style={{ flex: 1 }}
+          />
+        </View>
+      </GlassModal>
     </View>
   );
 }
@@ -349,128 +322,67 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  skeletonWrap: {
+    padding: theme.spacing.lg,
+    gap: 16,
   },
   scrollContent: {
     paddingBottom: 110,
   },
-
-  // ── Hero ──
   heroSection: {
     alignItems: 'center',
-    paddingTop: 64,
-    paddingBottom: 36,
+    paddingTop: 28,
+    paddingBottom: 18,
     paddingHorizontal: 24,
   },
   avatarWrapper: {
-    marginBottom: 18,
-    position: 'relative',
+    marginBottom: 14,
   },
   avatarGradient: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#A855F7',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.75,
-    shadowRadius: 22,
-    elevation: 16,
-  },
-  avatarRing: {
-    position: 'absolute',
-    top: -5,
-    left: -5,
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    borderWidth: 2,
-    borderColor: 'rgba(168,85,247,0.35)',
+    ...theme.shadows.glow,
   },
   avatarInitial: {
-    fontSize: 44,
-    fontWeight: '800',
+    fontSize: 38,
+    fontWeight: '700',
     color: '#fff',
-    letterSpacing: -1,
   },
   heroName: {
-    fontSize: 24,
-    fontWeight: '800',
+    fontSize: 22,
+    fontWeight: '700',
     color: theme.colors.text,
-    letterSpacing: -0.5,
-    marginBottom: 4,
+    letterSpacing: -0.4,
+    marginBottom: 3,
   },
   heroEmail: {
     fontSize: theme.fontSize.sm,
     color: theme.colors.textSecondary,
-    marginBottom: 24,
   },
-  heroActions: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  heroBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
-  heroBtnEdit: {
-    backgroundColor: 'rgba(124,58,237,0.25)',
-    borderColor: 'rgba(168,85,247,0.5)',
-  },
-  heroBtnLogout: {
-    backgroundColor: 'rgba(239,68,68,0.1)',
-    borderColor: 'rgba(239,68,68,0.3)',
-  },
-  heroBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#fff',
-  },
-
-  // ── Cards ──
   card: {
-    marginHorizontal: 20,
-    marginTop: 20,
-    backgroundColor: '#14141F',
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(168,85,247,0.12)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 14,
-    elevation: 8,
+    marginHorizontal: theme.spacing.md,
+    marginTop: 12,
   },
   cardTitle: {
-    fontSize: theme.fontSize.md,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '700',
     color: theme.colors.text,
-    marginBottom: 18,
-    letterSpacing: -0.2,
+    marginBottom: 14,
   },
-
-  // ── Info rows ──
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    gap: 14,
+    gap: 12,
+    paddingVertical: 10,
   },
   infoIconBox: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: 'rgba(124,58,237,0.15)',
+    backgroundColor: theme.colors.primaryMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -479,120 +391,56 @@ const styles = StyleSheet.create({
   },
   infoLabel: {
     fontSize: 11,
-    color: theme.colors.textTertiary,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
+    color: theme.colors.textSecondary,
     marginBottom: 2,
   },
   infoValue: {
-    fontSize: theme.fontSize.md,
+    fontSize: 15,
+    fontWeight: '600',
     color: theme.colors.text,
-    fontWeight: '500',
   },
   divider: {
-    height: 1,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    marginLeft: 50,
+    height: theme.glass.hairline,
+    backgroundColor: theme.glass.border,
   },
-
-  // ── Form fields ──
   fieldGroup: {
-    marginBottom: 16,
+    marginBottom: theme.spacing.md,
   },
   fieldLabel: {
-    fontSize: 10,
-    color: theme.colors.textTertiary,
-    fontWeight: '700',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    marginBottom: 8,
+    fontSize: 13,
+    fontWeight: '600',
+    color: theme.colors.textSecondary,
+    marginBottom: 6,
   },
-  inputWrapper: {
+  dateTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: theme.glass.surfaceSubtle,
+    borderWidth: theme.glass.hairline,
+    borderColor: theme.glass.border,
+    borderRadius: theme.borderRadius.md,
     paddingHorizontal: 14,
-    minHeight: 50,
+    minHeight: 48,
+    gap: 10,
   },
-  inputIcon: {
-    marginRight: 10,
-    flexShrink: 0,
-  },
-  textInput: {
+  dateText: {
     flex: 1,
-    fontSize: theme.fontSize.md,
-    backgroundColor: 'transparent',
-    paddingHorizontal: 0,
-    height: 48,
-  },
-  inputText: {
-    flex: 1,
-    fontSize: theme.fontSize.md,
     color: theme.colors.text,
+    fontSize: 15,
   },
-  pickerWrapper: {
-    borderRadius: 12,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-  },
-  saveBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 15,
-    borderRadius: 14,
-    marginTop: 8,
-    shadowColor: '#7C3AED',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.5,
-    shadowRadius: 14,
-    elevation: 10,
-  },
-  saveBtnText: {
-    fontSize: theme.fontSize.md,
-    fontWeight: '700',
-    color: '#fff',
-    letterSpacing: 0.3,
-  },
-
-  // ── Danger zone ──
   dangerCard: {
-    marginHorizontal: 20,
+    marginHorizontal: theme.spacing.md,
     marginTop: 16,
-    backgroundColor: 'rgba(239,68,68,0.05)',
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(239,68,68,0.15)',
   },
   dangerTitle: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#EF4444',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    marginBottom: 14,
+    color: theme.colors.textSecondary,
+    marginBottom: 12,
   },
-  dangerBtn: {
+  modalActions: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 13,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    backgroundColor: 'rgba(239,68,68,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(239,68,68,0.2)',
-  },
-  dangerBtnText: {
-    fontSize: theme.fontSize.sm,
-    color: '#EF4444',
-    fontWeight: '600',
+    gap: 12,
+    marginTop: 12,
   },
 });

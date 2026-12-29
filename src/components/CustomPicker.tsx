@@ -1,18 +1,14 @@
 import React, { useState } from 'react';
 import {
   View,
+  Text,
+  TouchableOpacity,
   FlatList,
   StyleSheet,
 } from 'react-native';
-import { 
-  Text, 
-  Button, 
-  List, 
-  Portal, 
-  Dialog, 
-  Searchbar 
-} from 'react-native-paper';
 import { Ionicons } from '@expo/vector-icons';
+import { theme } from '../styles/theme';
+import { GlassModal, GlassInput } from './glass';
 
 interface Option {
   label: string;
@@ -32,106 +28,139 @@ export default function CustomPicker({ label, value, options, onChange }: Props)
 
   const selectedLabel = options.find((opt) => opt.value === value)?.label;
 
-  const filteredOptions = options.filter(option =>
+  const filteredOptions = options.filter((option) =>
     option.label.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const handleOptionPress = (selectedValue: string) => {
-    console.log('CustomPicker: Option selected:', selectedValue, 'for label:', label);
     onChange(selectedValue);
     setVisible(false);
     setSearchQuery('');
   };
 
-  const handleOpenPicker = () => {
-    console.log('CustomPicker: Opening picker for:', label, 'with', options.length, 'options');
-    setVisible(true);
-  };
-
   const handleClosePicker = () => {
-    console.log('CustomPicker: Closing picker for:', label);
     setVisible(false);
     setSearchQuery('');
   };
 
   return (
     <View style={styles.container}>
-      <Text variant="labelMedium" style={styles.label}>{label}</Text>
-      <Button
-        mode="outlined"
-        onPress={handleOpenPicker}
-        style={styles.button}
-        contentStyle={styles.buttonContent}
-        icon={({ size, color }) => (
-          <Ionicons name="chevron-down" size={size} color={color} />
-        )}
+      <Text style={styles.label}>{label}</Text>
+      <TouchableOpacity
+        onPress={() => setVisible(true)}
+        style={styles.trigger}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${selectedLabel || 'Seleccionar'}`}
       >
-        {selectedLabel || `Selecciona ${label.toLowerCase()}`}
-      </Button>
+        <Text
+          style={[styles.triggerText, !selectedLabel && styles.placeholderText]}
+          numberOfLines={1}
+        >
+          {selectedLabel || `Selecciona ${label.toLowerCase()}`}
+        </Text>
+        <Ionicons name="chevron-down" size={18} color={theme.colors.textSecondary} />
+      </TouchableOpacity>
 
-      <Portal>
-        <Dialog visible={!!visible} onDismiss={handleClosePicker} style={styles.dialog}>
-          <Dialog.Title>{label}</Dialog.Title>
-          <Dialog.Content>
-            <Searchbar
-              placeholder="Buscar..."
-              onChangeText={setSearchQuery}
-              value={searchQuery}
-              style={styles.searchbar}
-            />
-            <FlatList
-              data={filteredOptions}
-              keyExtractor={(item) => item.value}
-              renderItem={({ item }) => (
-                <List.Item
-                  title={item.label}
-                  onPress={() => handleOptionPress(item.value)}
-                  style={styles.listItem}
-                  titleStyle={styles.listItemTitle}
-                />
-              )}
-              showsVerticalScrollIndicator={false}
-              style={styles.list}
-            />
-          </Dialog.Content>
-          <Dialog.Actions>
-            <Button onPress={handleClosePicker}>Cancelar</Button>
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
+      <GlassModal
+        visible={visible}
+        onClose={handleClosePicker}
+        title={label}
+        variant="sheet"
+      >
+        <GlassInput
+          placeholder="Buscar..."
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          leftIcon="search-outline"
+          showClear
+          containerStyle={styles.searchBox}
+        />
+
+        <FlatList
+          data={filteredOptions}
+          keyExtractor={(item) => item.value}
+          style={styles.list}
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item }) => {
+            const isSelected = item.value === value;
+            return (
+              <TouchableOpacity
+                onPress={() => handleOptionPress(item.value)}
+                style={[styles.optionRow, isSelected && styles.optionRowSelected]}
+                activeOpacity={0.75}
+              >
+                <Text
+                  style={[styles.optionText, isSelected && styles.optionTextSelected]}
+                >
+                  {item.label}
+                </Text>
+                {isSelected && (
+                  <Ionicons name="checkmark" size={18} color={theme.colors.primary} />
+                )}
+              </TouchableOpacity>
+            );
+          }}
+        />
+      </GlassModal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    marginBottom: 16 
+  container: {
+    marginBottom: theme.spacing.md,
   },
-  label: { 
-    marginBottom: 8,
-    color: '#ffffff'
+  label: {
+    marginBottom: 6,
+    color: theme.colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
   },
-  button: {
-    borderColor: '#444',
-    backgroundColor: '#27272a',
-  },
-  buttonContent: {
+  trigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    backgroundColor: theme.glass.surfaceSubtle,
+    borderWidth: theme.glass.hairline,
+    borderColor: theme.glass.border,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: 14,
+    minHeight: 48,
   },
-  dialog: {
-    backgroundColor: '#1e1e1e',
+  triggerText: {
+    color: theme.colors.text,
+    fontSize: 15,
+    flex: 1,
+    marginRight: 8,
   },
-  searchbar: {
-    marginBottom: 8,
-    backgroundColor: '#27272a',
+  placeholderText: {
+    color: theme.colors.textTertiary,
+  },
+  searchBox: {
+    marginBottom: theme.spacing.sm,
   },
   list: {
-    maxHeight: 300,
+    maxHeight: 320,
   },
-  listItem: {
-    backgroundColor: 'transparent',
+  optionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+    borderRadius: theme.borderRadius.sm,
+    marginBottom: 4,
   },
-  listItemTitle: {
-    color: '#ffffff',
+  optionRowSelected: {
+    backgroundColor: theme.colors.primaryMuted,
+  },
+  optionText: {
+    color: theme.colors.text,
+    fontSize: 15,
+  },
+  optionTextSelected: {
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });
